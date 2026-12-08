@@ -3,7 +3,11 @@ from .settings import *
 
 if DEBUG or len(SECRET_KEY) < 50:
     raise ImproperlyConfigured("Для публикации отключите отладку и задайте случайный DJANGO_SECRET_KEY.")
-if not os.environ.get("DJANGO_ALLOWED_HOSTS") or any("*" in host for host in ALLOWED_HOSTS):
+render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "")
+configured_hosts = os.getenv("DJANGO_ALLOWED_HOSTS", "")
+if render_host and not configured_hosts:
+    ALLOWED_HOSTS = [render_host]
+if not (configured_hosts or render_host) or any("*" in host for host in ALLOWED_HOSTS):
     raise ImproperlyConfigured("Укажите точные имена хостов в DJANGO_ALLOWED_HOSTS.")
 
 MIDDLEWARE = [

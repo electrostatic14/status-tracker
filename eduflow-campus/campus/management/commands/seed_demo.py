@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 from secrets import token_urlsafe
@@ -45,7 +46,10 @@ class Command(BaseCommand):
     help = "Создать вымышленные локальные данные. Уже созданные записи не изменяются."
 
     def add_arguments(self, parser):
-        parser.add_argument("--password-file", help="Записать сгенерированный пароль в новый локальный файл с правами 0600.")
+        password = parser.add_mutually_exclusive_group()
+        password.add_argument("--password-file", help="Записать сгенерированный пароль в новый локальный файл с правами 0600.")
+        password.add_argument("--use-environment-password", action="store_true",
+                              help="Использовать EDUFLOW_SHOWCASE_PASSWORD без вывода пароля.")
 
     def handle(self, *args, **options):
         if not settings.CAMPUS_DEMO_MODE:
@@ -54,31 +58,40 @@ class Command(BaseCommand):
         names = [f"demo_{name}" for name in ACCOUNTS]
         path = options.get("password_file")
         handle = None
-        if path:
-            import os
-
-            if os.path.exists(path):
-                raise CommandError("Файл пароля уже существует. Пропустите --password-file при повторном запуске.")
+        if path and os.path.exists(path):
+            raise CommandError("Файл пароля уже существует. Пропустите --password-file при повторном запуске.")
         with transaction.atomic():
             if m.AuditEvent.objects.filter(action="demo.seeded", target="demo:v1").exists():
                 self.stdout.write("Демонстрационные данные уже созданы.")
                 return
             if user_model.objects.filter(username__in=names).exists() or m.Department.objects.filter(code__in=["DEMO-IT", "DEMO-EE"]).exists():
                 raise CommandError("Обнаружены зарезервированные демонстрационные идентификаторы. Используйте отдельную БД.")
-            password = token_urlsafe(12)
-            self.seed(password)
+            student_password = None
+            if options["use_environment_password"]:
+                password = os.environ.get("EDUFLOW_SHOWCASE_PASSWORD", "")
+                if len(password) < 16:
+                    raise CommandError("Задайте случайный EDUFLOW_SHOWCASE_PASSWORD длиной от 16 символов.")
+                student_password = os.environ.get("EDUFLOW_SHOWCASE_STUDENT_PASSWORD")
+                if not student_password or len(student_password) < 16 or student_password == password:
+                    raise CommandError("Задайте отдельный EDUFLOW_SHOWCASE_STUDENT_PASSWORD длиной от 16 символов.")
+                if m.Offering.objects.exists():
+                    raise CommandError("Для показа используйте отдельную базу без учебных данных.")
+            else:
+                password = token_urlsafe(12)
+            self.seed(password, student_password=student_password)
             m.AuditEvent.objects.create(action="demo.seeded", target="demo:v1")
             if path:
-                import os
-
                 handle = os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w")
                 with handle:
                     handle.write(password + "\n")
         self.stdout.write(self.style.SUCCESS("Демонстрационные данные созданы."))
         self.stdout.write("Роли: " + ", ".join(names))
-        self.stdout.write(f"Локальный пароль сохранён в {path}." if handle else f"Пароль локальной демонстрации: {password}")
+        if handle:
+            self.stdout.write(f"Локальный пароль сохранён в {path}.")
+        elif not options["use_environment_password"]:
+            self.stdout.write(f"Пароль локальной демонстрации: {password}")
 
-    def seed(self, password):
+    def seed(self, password, student_password=None):
         today = timezone.localdate()
         monday = today - timedelta(days=today.weekday())
         first = monday - timedelta(weeks=11)
@@ -99,7 +112,8 @@ class Command(BaseCommand):
                  for number in range(1, 16)}
         user_model = get_user_model()
         users = {key: user_model.objects.create_user(
-            username=f"demo_{key}", password=password, first_name=first_name, last_name=last_name,
+            username=f"demo_{key}", password=student_password if key == "student" and student_password else password,
+            first_name=first_name, last_name=last_name,
         ) for key, (first_name, last_name, _) in ACCOUNTS.items()}
         for key, (_, _, role) in ACCOUNTS.items():
             create(m.RoleAssignment, user=users[key], role=role, department=it if role == m.Role.DEPARTMENT else None,

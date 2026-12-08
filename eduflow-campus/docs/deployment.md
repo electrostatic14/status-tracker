@@ -34,3 +34,23 @@ EduFlow работает как приложение Django с серверно�
 5. Добавьте проверенный HTTPS-адрес в поле Website репозитория GitHub.
 
 Для просмотра на вымышленных данных используйте отдельную базу: включите `EDUFLOW_DEMO_MODE=1`, выполните `python manage.py seed_demo --settings=config.production` в защищённой консоли и передайте пароли только выбранным пользователям.
+
+## Бесплатный показ на Render
+
+Для Git-репозитория `status-tracker` выберите ветку `eduflow-campus`, среду Python
+и тариф Free. При запуске из корня репозитория используйте команды:
+
+```text
+Build: python -m pip install -r eduflow-campus/requirements-production.txt
+Start: sh eduflow-campus/start-production.sh
+```
+
+Render сообщает домен через `RENDER_EXTERNAL_HOSTNAME`. Настройте доверенный
+HTTPS-прокси, включите `EDUFLOW_DEMO_MODE=1` и `EDUFLOW_LOAD_SAMPLE_DATA=1`
+и задайте в настройках сервиса два разных секрета длиной от 16 символов.
+`EDUFLOW_SHOWCASE_STUDENT_PASSWORD` нужен для `demo_student`,
+`EDUFLOW_SHOWCASE_PASSWORD` открывает остальные демонстрационные роли.
+Демонстрационные пользователи будут созданы при первом запуске, пароли хранятся
+в настройках сервиса. На пустой SQLite при следующем запуске восстановятся
+исходные вымышленные данные. Файлы и изменения бесплатного показа сбрасываются
+при остановке или обновлении экземпляра.

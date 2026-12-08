@@ -483,3 +483,25 @@ class CampusTests(TestCase):
         self.assertFalse(worker.is_superuser)
         self.assertEqual(set(worker.roleassignment_set.values_list("role", flat=True)), {m.Role.TECH})
         self.assertNotIn("B7!Y-portalpass9", out.getvalue())
+
+
+@override_settings(CAMPUS_DEMO_MODE=True)
+class HostedShowcaseTests(TestCase):
+    def test_only_student_account_uses_the_shareable_password(self):
+        from unittest.mock import patch
+
+        student_password = "pupils-fixture-example-!!"
+        staff_password = "staff-fixture-example-!!"
+        with patch.dict("os.environ", {
+            "EDUFLOW_SHOWCASE_STUDENT_PASSWORD": student_password,
+            "EDUFLOW_SHOWCASE_PASSWORD": staff_password,
+        }):
+            output = StringIO()
+            call_command("seed_demo", use_environment_password=True, stdout=output)
+        student = User.objects.get(username="demo_student")
+        teacher = User.objects.get(username="demo_teacher")
+        self.assertTrue(student.check_password(student_password))
+        self.assertFalse(teacher.check_password(student_password))
+        self.assertTrue(teacher.check_password(staff_password))
+        self.assertNotIn(student_password, output.getvalue())
+        self.assertNotIn(staff_password, output.getvalue())
