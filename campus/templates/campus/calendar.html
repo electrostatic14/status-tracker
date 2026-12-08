@@ -1,0 +1,28 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<div class="section-title"><div><h1>{{ title }}</h1><p class="muted">Время Алматы</p></div><div class="actions">
+{% if manager %}{% if only_lessons %}<a class="button primary" href="{% url 'lesson-new' %}">Добавить занятие</a>{% else %}<a class="button" href="{% url 'calendar-event' %}?list=1">Учебные события</a>{% endif %}{% endif %}
+{% if student and not only_lessons %}<a class="button" href="{% url 'reminder-new' %}">Личное напоминание</a>{% endif %}</div></div>
+<form class="filters" method="get">
+<input type="hidden" name="date" value="{{ anchor|date:'Y-m-d' }}">
+<label>Вид <select name="view"><option value="list" {% if view == "list" %}selected{% endif %}>Список</option><option value="week" {% if view == "week" %}selected{% endif %}>Неделя</option><option value="month" {% if view == "month" %}selected{% endif %}>Месяц</option></select></label>
+<label>Дисциплина <select name="offering"><option value="">Все</option>{% for o in offerings %}<option value="{{ o.pk }}" {% if selected_offering == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
+{% if not only_lessons %}<label>Тип <select name="kind"><option value="">Все события</option>{% for key,label in kinds %}<option value="{{ key }}" {% if selected_kind == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
+<button class="button">Показать</button>
+</form>
+<div class="section-title calendar-title"><h2>{{ label }}</h2><div class="actions">
+<a class="button" aria-label="Предыдущий период" href="?date={{ previous|date:'Y-m-d' }}&amp;view={{ view }}&amp;offering={{ selected_offering.pk|default:'' }}&amp;kind={{ selected_kind|default:'' }}">←</a>
+<a class="button" aria-label="Следующий период" href="?date={{ following|date:'Y-m-d' }}&amp;view={{ view }}&amp;offering={{ selected_offering.pk|default:'' }}&amp;kind={{ selected_kind|default:'' }}">→</a></div></div>
+{% if view == "month" %}<div class="panel calendar-grid">
+{% for name in day_names %}<strong class="weekday">{{ name }}</strong>{% endfor %}
+{% for date,events in days %}<div class="day"><strong>{{ date|date:"j" }}</strong>{% for e in events %}<div class="calendar-chip {{ e.kind }}">{% if e.url %}<a href="{{ e.url }}">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}</div>{% endfor %}</div>{% endfor %}
+</div>{% endif %}
+<div class="panel list {% if view == 'month' %}mobile-calendar{% endif %}">
+{% for date,events in days %}{% if events or view == "week" %}<div class="day-list"><strong>{{ date|date:"D, d.m" }}</strong>
+{% for e in events %}<div class="list-row"><div>{% if e.url %}<a href="{{ e.url }}">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}<small>{% if e.kind != "academic" %}{{ e.starts|date:"H:i" }}{% if e.ends %}–{{ e.ends|date:"H:i" }}{% endif %} · {% endif %}{{ e.details }}</small></div><span class="status">{{ e.label }}</span></div>{% empty %}<p class="muted">Свободно</p>{% endfor %}</div>{% endif %}{% endfor %}
+{% if not rows and view != "week" %}<p class="empty">На этот период событий нет.</p>{% endif %}
+</div>
+{% if manager and only_lessons %}<section class="section"><h2>Управление занятиями</h2><div class="panel list">
+{% for item in managed %}<div class="list-row"><div>{{ item }}{% if item.recurring %}<small>Еженедельно</small>{% endif %}</div><div class="actions"><a href="{% url 'lesson-edit' item.pk %}">Изменить</a><a href="{% url 'lesson-exception' item.pk %}">Перенос / отмена</a></div></div>{% empty %}<p class="empty">Занятий пока нет.</p>{% endfor %}
+</div></section>{% endif %}
+{% endblock %}

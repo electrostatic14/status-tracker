@@ -1,0 +1,38 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'journal' %}">← Электронный журнал</a>
+<h1>{{ offering.discipline }}</h1>
+<p class="muted">{{ offering.code }} · {{ offering.semester }}{% if enrollment and not own %} · {{ enrollment.student }}{% endif %}</p>
+{% if edit or manager %}<div class="actions">
+<a class="button" href="{% url 'journal-scheme' offering.pk %}">Схема оценивания</a>
+{% if edit %}<a class="button" href="{% url 'journal-slot' offering.pk %}">Добавить позицию</a><a class="button" href="{% url 'unlock-create' offering.pk %}">Запросить открытие</a>{% endif %}
+</div>{% endif %}
+{% if enrollments.count > 1 %}<section class="panel section"><h2>Студенты потока</h2><div class="actions">{% for e in enrollments %}<a class="button {% if e == enrollment %}primary{% endif %}" href="{% url 'journal-entry' e.pk %}">{{ e.student }}</a>{% endfor %}</div></section>{% endif %}
+{% if enrollment %}
+<div class="metric-grid">
+{% for p in periods %}<div class="panel metric"><span>Рубежный контроль {{ p.number }}</span><strong>{{ p.value|floatformat:2|default:"—" }}</strong><small>{% if p.approved %}Утверждён{% elif p.value != None %}Предварительный · {{ p.used_weight|floatformat:-2 }}% весов{% else %}Нет данных{% endif %}</small></div>{% endfor %}
+<div class="panel metric"><span>Рейтинг допуска</span><strong>{% if rating != None %}{{ rating|floatformat:2 }}{% elif provisional != None %}{{ provisional|floatformat:2 }}{% else %}—{% endif %}</strong><small>{% if admitted %}Допущен{% elif rating != None %}Не допущен{% else %}Предварительно · ожидает утверждения{% endif %}</small></div>
+</div>
+<section class="panel section"><h2>Расчёт результатов</h2>
+<p class="muted">Среднее отметок за неделю → среднее недель категории → взвешенный текущий контроль. РД = (РК1 + РК2) ÷ 2. Порог допуска — 50.</p>
+{% for p in periods %}
+<details><summary>РК{{ p.number }} · компоненты и условия утверждения</summary>
+<ul>{% for category,value,weeks in p.components %}<li>{{ category }} ({{ category.weight|floatformat:-2 }}%) · {{ value|floatformat:2|default:"нет данных" }}
+{% for week,score in weeks %}<small>Неделя {{ week }} — {{ score|floatformat:2 }}</small>{% endfor %}</li>{% endfor %}</ul>
+{% if p.control_weight %}<p>Текущий контроль {{ p.current|floatformat:2|default:"—" }} · отдельная работа {{ p.control|floatformat:2|default:"—" }} ({{ p.control_weight|floatformat:-2 }}%)</p>{% endif %}
+{% if p.missing %}<ul class="muted">{% for item in p.missing %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+{% if not p.approved and not p.missing %}{% if edit or manager %}<a class="button primary" href="{% url 'journal-approve' enrollment.pk p.number %}">Утвердить РК{{ p.number }}</a>{% endif %}{% endif %}
+</details>{% endfor %}</section>
+<form class="filters" method="get">
+<label>Неделя <select name="week"><option value="">Все</option>{% for w in weeks %}<option value="{{ w.pk }}" {% if w.pk|stringformat:"s" == selected_week %}selected{% endif %}>{{ w.number }}</option>{% endfor %}</select></label>
+<label>Категория <select name="category"><option value="">Все</option>{% for c in categories %}<option value="{{ c.pk }}" {% if c.pk|stringformat:"s" == selected_category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label><button class="button">Показать</button>
+</form>
+<div class="panel table-wrap" tabindex="0"><table>
+<thead><tr><th>Неделя</th><th>Оценочная позиция</th><th>Отметка</th><th>Срок журнала</th>{% if edit %}<th>Действие</th>{% endif %}</tr></thead>
+<tbody>{% for slot,mark,state,allowed in rows %}<tr>
+<td>{{ slot.week.number }}</td><td>{{ slot.title }}<small>{{ slot.category|default:"Отдельное РК" }}</small></td><td>{% if mark %}{{ mark.display }}{% else %}—{% endif %}</td><td>{{ state }}<small>{{ slot.week.closes_at|date:"d.m.Y H:i" }} Алматы</small></td>
+{% if edit %}<td>{% if allowed %}<a href="{% url 'journal-mark' enrollment.pk slot.pk %}">Изменить</a>{% else %}—{% endif %}</td>{% endif %}
+</tr>{% empty %}<tr><td colspan="5">Нет оценочных позиций.</td></tr>{% endfor %}</tbody></table></div>
+<p class="muted">н.я — неявка, учитывается как 0. н.п — не предусмотрено, исключается из среднего. «—» означает пустую отметку.</p>
+{% elif not enrollments %}<p class="empty">В потоке пока нет доступных зачислений.</p>{% endif %}
+{% endblock %}

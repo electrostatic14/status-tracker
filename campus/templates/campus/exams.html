@@ -1,0 +1,29 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if students %}
+<p class="muted">Допуск определяется после утверждения обоих РК. Итог = РД × 0,6 + экзамен × 0,4.</p>
+<div class="tile-grid exam-grid">{% for row in students %}<article class="panel section">
+<h2>{{ row.enrollment.offering.discipline }}</h2><p class="muted">{{ row.enrollment.offering.semester }}</p>
+<p>{% if row.rd != None %}<strong>РД {{ row.rd|floatformat:2 }}</strong> · {% if row.eligible %}Допущен{% else %}Не допущен{% endif %}{% else %}Ожидает утверждения РК{% endif %}</p>
+{% if row.enrollment.nonadmissionrecord and not row.eligible and row.rd == row.enrollment.nonadmissionrecord.rating %}<p>{% if row.enrollment.nonadmissionrecord.repeat_course %}F · повторное изучение по решению кафедры. {% endif %}{{ row.enrollment.nonadmissionrecord.note }}</p>{% endif %}
+{% if row.can_pref %}<a class="button" href="{% url 'exam-preference' row.enrollment.pk %}">Выбор автомата</a><small>Действующий выбор · {% if row.consent.effective %}согласен{% else %}сдаю экзамен{% endif %}</small>{% endif %}
+{% if row.current %}
+{% if row.current.kind == "auto" and not row.current.session.closed_at %}
+{% if row.current.autocancellation %}<p class="muted">Запрос на отмену зарегистрирован.</p>{% else %}<a class="button" href="{% url 'auto-cancel' row.current.pk %}">Запросить отмену автомата</a>{% endif %}
+{% elif row.current.kind == "absence" %}<a class="button" href="{% url 'absence-case' row.current.absencecase.pk %}">Открыть случай неявки</a>{% endif %}
+{% endif %}
+{% if row.attempts %}<details open><summary>История попыток</summary><ul>
+{% for a in row.attempts %}<li>{{ a.number }} · {{ a.get_kind_display }} · {% include "campus/attempt_result.html" with a=a %}</li>{% endfor %}
+</ul></details>{% endif %}
+</article>{% endfor %}</div>
+{% endif %}
+{% if sessions %}<section class="section"><h2>Ведомости</h2><div class="panel list">
+{% for s in sessions %}<a class="list-row" href="{% url 'exam-session' s.pk %}"><div>{{ s }}<small>{{ s.starts_at|date:"d.m.Y H:i" }} · {{ s.examiner }}</small></div><span class="status">{% if s.closed_at %}Закрыта{% else %}Открыта{% endif %}</span></a>{% endfor %}
+</div></section>{% endif %}
+{% if managed %}<section class="section"><h2>Назначение основных экзаменов</h2><div class="panel list">
+{% for o in managed %}<div class="list-row"><span>{{ o }}</span><a class="button" href="{% url 'exam-schedule' o.pk %}">Назначить</a></div>{% endfor %}
+</div></section>{% endif %}
+{% if cases %}<section class="section"><h2>Случаи неявки</h2><div class="panel list">{% for c in cases %}<a class="list-row" href="{% url 'absence-case' c.pk %}"><span>{{ c.attempt.enrollment }}</span><span class="status">{{ c.academicdecision.get_kind_display|default:"На рассмотрении" }}</span></a>{% endfor %}</div></section>{% endif %}
+{% if not students and not sessions and not managed and not cases %}<p class="empty">Нет доступных экзаменов или решений.</p>{% endif %}
+{% endblock %}

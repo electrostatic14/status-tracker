@@ -1,0 +1,9 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<div class="section-title"><h1>{{ title }}</h1>{% if unread_count %}<form method="post">{% csrf_token %}<button class="button" type="submit">Прочитать все</button></form>{% endif %}</div>
+<div class="panel list">
+{% for item in items %}<div class="list-row"><div>{% if item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}<small>{{ item.created_at|date:"d.m.Y H:i" }}</small></div>
+{% if not item.read_at %}<form method="post">{% csrf_token %}<button class="button" name="item" value="{{ item.pk }}">Прочитано</button></form>{% endif %}</div>
+{% empty %}<p class="empty">Новых уведомлений пока нет.</p>{% endfor %}
+</div>
+{% endblock %}

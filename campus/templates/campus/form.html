@@ -1,0 +1,13 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if introduction %}<p class="muted">{{ introduction }}</p>{% endif %}
+<section class="panel form-panel">
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="button primary" type="submit">{{ submit_label|default:"Сохранить" }}</button>
+</form>
+{% if delete_url %}<p><a href="{% url 'reminder-delete' delete_url %}">Удалить напоминание</a></p>{% endif %}
+</section>
+{% endblock %}

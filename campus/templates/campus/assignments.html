@@ -1,0 +1,7 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1><div class="panel list">
+{% for item,state in rows %}<a class="list-row" href="{% url 'assignment' item.pk %}"><div>{{ item.title }}<small>{{ item.offering.discipline }} · до {{ item.due_at|date:"d.m.Y H:i" }}</small></div><span class="status">{{ state }}</span></a>
+{% empty %}<p class="empty">Доступных заданий пока нет.</p>{% endfor %}
+</div>
+{% endblock %}

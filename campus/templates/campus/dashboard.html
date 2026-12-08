@@ -1,0 +1,45 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<section class="hero">
+<div class="hero-copy">
+  <div class="hero-context">{% if semester %}{{ semester }}{% else %}Личный кабинет{% endif %}{% if group %}<span class="context-dot"></span>{{ group }}{% endif %}</div>
+  <h1>Привет, {{ name }}!</h1>
+  <p>{% if is_student %}Вот что происходит в твоём учебном семестре.{% else %}{{ role_labels|join:" · " }}{% endif %}</p>
+  {% if is_student %}<a href="{% url 'schedule' %}" class="hero-link">Моё расписание <span aria-hidden="true">→</span></a>{% endif %}
+</div>
+<div class="hero-art" aria-hidden="true"><span class="orbit one"></span><span class="orbit two"></span><span class="art-sphere"></span><span class="art-spark"></span><span class="art-point"></span></div>
+</section>
+{% if is_student %}
+<div class="metric-grid dashboard-metrics">
+  <a class="panel metric" href="{% url 'journal' %}"><span class="metric-icon mint"><span class="icon i-chart"></span></span><span>Средний балл</span><strong>{{ average|floatformat:1|default:"—" }}{% if average != None %}<small> / 100</small>{% endif %}</strong><small>По доступным РК</small></a>
+  <a class="panel metric" href="{% url 'exams' %}"><span class="metric-icon purple"><span class="icon i-award"></span></span><span>Допуск к экзаменам</span><strong>{% if rd_count %}{{ admitted_count }}<small> из {{ courses|length }}</small>{% else %}—{% endif %}</strong><small>{% if rd_count < courses|length %}Ожидает утверждения РК{% else %}По утверждённым РК{% endif %}</small></a>
+  <a class="panel metric" href="{% url 'assignments' %}"><span class="metric-icon peach"><span class="icon i-check"></span></span><span>Предстоящие задания</span><strong>{{ work_total }}</strong><small>Ожидают сдачи</small></a>
+</div>
+{% endif %}
+<div class="dashboard-grid">
+{% if lessons or is_student or assigned %}<section class="panel dashboard-card">
+<div class="card-heading"><h2>Ближайшие занятия</h2><a href="{% url 'schedule' %}">Расписание <span aria-hidden="true">→</span></a></div>
+{% for e in lessons %}<article class="agenda"><span class="date-tile"><strong>{{ e.starts|date:"d" }}</strong><small>{{ e.starts|date:"M" }}</small></span><div><h3>{{ e.title }}</h3><p>{{ e.details }}</p></div><span class="agenda-time">{{ e.starts|date:"H:i" }}</span></article>
+{% empty %}<p class="empty">Ближайших занятий пока нет.</p>{% endfor %}
+</section>{% endif %}
+{% if is_student %}<section class="panel dashboard-card">
+<div class="card-heading"><h2>Дедлайны</h2><a href="{% url 'assignments' %}">Все задания <span aria-hidden="true">→</span></a></div>
+{% for item,state in work %}<a class="agenda due" href="{% url 'assignment' item.pk %}"><span class="metric-icon purple"><span class="icon i-check"></span></span><div><h3>{{ item.title }}</h3><p>{{ item.offering.discipline }}</p></div><span class="deadline-tag">{{ item.due_at|date:"d M" }}</span></a>
+{% empty %}<p class="empty">Ближайших дедлайнов нет.</p>{% endfor %}
+</section>{% endif %}
+{% if assigned %}<section class="panel dashboard-card"><div class="card-heading"><h2>Сроки журнала</h2><a href="{% url 'journal' %}">Открыть журнал →</a></div>
+{% for date,o,w in closing %}<a class="list-row" href="{% url 'journal-offering' o.pk %}"><div>{{ o.discipline }}<small>Неделя {{ w.number }}</small></div><span class="status">{{ date|date:"d.m H:i" }}</span></a>{% empty %}<p class="empty">Открытых недель нет.</p>{% endfor %}</section>{% endif %}
+</div>
+{% if courses %}
+<section class="panel dashboard-card">
+<div class="card-heading"><h2>Мои дисциплины</h2><a href="{% url 'courses' %}">Все дисциплины <span aria-hidden="true">→</span></a></div>
+<div class="course-grid">{% for e,value,rd in courses %}<a class="course-card" href="{% url 'course' e.offering_id %}"><span class="course-icon"><span class="icon i-book"></span></span><div><h3>{{ e.offering.discipline }}</h3><p>{{ e.offering.code }} · {{ e.offering.discipline.credits }} кр.</p></div><strong>{{ value|floatformat:0|default:"—" }}</strong></a>{% endfor %}</div>
+</section>
+{% elif not is_student %}
+<section class="panel dashboard-card"><div class="card-heading"><h2>Рабочие разделы</h2></div>
+<div class="tile-grid">{% for route,label,icon in nav_items %}{% if route != "home" %}<a class="tile" href="{% url route %}">{{ label }} <span aria-hidden="true">→</span></a>{% endif %}{% endfor %}</div></section>
+{% endif %}
+{% if notifications %}<section class="panel dashboard-card"><div class="card-heading"><h2>Уведомления</h2><a href="{% url 'notifications' %}">Все уведомления →</a></div>
+{% for item in notifications %}<div class="list-row"><span>{{ item.text }}</span><small>{{ item.created_at|date:"d.m H:i" }}</small></div>{% endfor %}
+</section>{% endif %}
+{% endblock %}

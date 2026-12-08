@@ -1,0 +1,14 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'assignment' item.assignment_id %}">← {{ item.assignment }}</a><h1>{{ title }}</h1>
+<p class="muted">{{ item.enrollment.student }} · версия {{ item.version }} · {{ item.submitted_at|date:"d.m.Y H:i" }}</p>
+<div class="actions">{% for entry in versions %}<a class="button {% if entry.pk == item.pk %}primary{% endif %}" href="{% url 'submission' entry.pk %}">Версия {{ entry.version }}</a>{% endfor %}</div>
+<section class="panel section"><h2>Ответ</h2>
+{% if item.text %}<p>{{ item.text|linebreaksbr }}</p>{% endif %}
+{% if item.link %}<a href="{{ item.link }}" rel="noreferrer">Открыть ссылку</a>{% endif %}
+{% if item.file %}<a href="{% url 'submission-file' item.pk %}">Скачать {{ item.file_label }}</a>{% endif %}
+</section>
+{% if feedback %}<section class="panel section"><h2>Обратная связь</h2>{% for f in feedback %}<div class="resource"><strong>{{ f.value|floatformat:-2|default:"—" }} / {{ item.assignment.maximum|floatformat:-2 }}</strong> · {{ f.created_at|date:"d.m.Y H:i" }}
+{% if f.revision %} · На доработке{% endif %}<p>{{ f.comment|linebreaksbr }}</p>{% if f.transfer != "none" and form %}<span class="status">{{ f.get_transfer_display }}</span>{% endif %}</div>{% endfor %}</section>{% endif %}
+{% if form %}<section class="panel section form-panel"><h2>Проверка работы</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button primary">Сохранить проверку</button></form></section>{% endif %}
+{% endblock %}

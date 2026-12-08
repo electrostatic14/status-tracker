@@ -1,0 +1,30 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'exams' %}">← Экзамены</a><h1>{{ session.offering.discipline }}</h1>
+<p class="muted">{{ session.get_kind_display }} · {{ session.starts_at|date:"d.m.Y H:i" }} · {{ session.location|default:"Аудитория уточняется" }} · {% if session.closed_at %}Закрыта{% else %}Открыта{% endif %}</p>
+{% if can_exam and not session.closed_at %}<p><a class="button" href="{% url 'exam-close' session.pk %}">Закрыть ведомость</a></p>{% endif %}
+<div class="panel table-wrap" tabindex="0"><table><thead><tr><th>Студент</th><th>РК1 / РК2</th><th>РД</th><th>Автомат</th><th>Результат</th><th>Действия</th></tr></thead><tbody>
+{% for row in rows %}<tr>
+<td>{{ row.enrollment.student }}</td><td>{{ row.rk1|floatformat:2|default:"—" }} / {{ row.rk2|floatformat:2|default:"—" }}</td>
+<td>{{ row.rd|floatformat:2|default:"—" }}<small>{% if row.eligible %}Допущен{% elif row.rd != None %}Не допущен{% else %}Не утверждён{% endif %}</small></td>
+<td>{% if row.consent.effective %}Согласен{% else %}Без согласия{% endif %}</td>
+<td>{% if row.attempt %}{% include "campus/attempt_result.html" with a=row.attempt %}{% else %}—{% endif %}
+{% if row.attempts %}<details><summary>Попытки</summary><ul>{% for a in row.attempts %}<li>{{ a.number }} · {{ a.get_kind_display }} · {% include "campus/attempt_result.html" with a=a %}</li>{% endfor %}</ul></details>{% endif %}</td>
+<td><div class="actions vertical">
+{% if row.attempt %}
+{% if can_exam and not row.attempt.approved_at and not row.attempt.needs_recalculation %}<a href="{% url 'exam-approve' row.attempt.pk %}">Утвердить</a>{% endif %}
+{% if row.attempt.autocancellation and row.attempt.autocancellation.decision == None and not session.closed_at %}
+{% if can_exam or manager %}<a href="{% url 'auto-decide' row.attempt.pk %}">Рассмотреть отмену</a>{% endif %}{% endif %}
+{% elif can_exam and row.eligible and not session.closed_at and row.enrollment.active %}
+<a href="{% url 'exam-record' session.pk row.enrollment.pk %}">Внести результат</a>
+{% if row.consent.effective and session.kind == "regular" %}<a href="{% url 'exam-record' session.pk row.enrollment.pk %}?kind=auto">Предоставить автомат</a>{% endif %}
+{% endif %}
+{% if manager %}
+{% if row.current.needs_recalculation %}<a href="{% url 'exam-recalculate' row.current.pk %}">Пересчитать</a>{% endif %}
+{% if row.current.outcome == "fx" and row.current.approved_at and not row.current.needs_recalculation %}<a href="{% url 'exam-retake' row.enrollment.pk %}">Назначить пересдачу</a>{% endif %}
+{% if row.current.kind == "absence" %}<a href="{% url 'absence-case' row.current.absencecase.pk %}">Рассмотреть неявку</a>{% endif %}
+{% if not row.eligible and row.rd != None %}<a href="{% url 'exam-non-admit' row.enrollment.pk %}">Решение по недопуску</a>{% endif %}
+{% endif %}
+</div></td></tr>{% empty %}<tr><td colspan="6">В ведомости пока нет студентов.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

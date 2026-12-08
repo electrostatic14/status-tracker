@@ -1,0 +1,19 @@
+{% extends "campus/base.html" %}
+{% block body %}
+<main class="login-layout">
+  <section class="login-visual">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <h1>{{ campus_name }}</h1>
+    <p>{{ campus_description }}</p>
+    <div class="login-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+  </section>
+  <section class="login-form">
+    <div><h2>Вход в кабинет</h2>
+    <p class="muted">Введите данные учебной учётной записи.</p>
+    <form method="post">{% csrf_token %}{{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button primary" type="submit">Войти</button>
+    </form></div>
+  </section>
+</main>
+{% endblock %}
