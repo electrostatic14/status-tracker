@@ -1,0 +1,6 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'calendar' %}">← Учебный календарь</a>
+<div class="section-title"><h1>{{ title }}</h1><a class="button primary" href="{% url 'calendar-event' %}">Добавить событие</a></div>
+<div class="panel list">{% for item in items %}<a class="list-row" href="{% url 'calendar-event-edit' item.pk %}"><span>{{ item.title }}</span><small>{{ item.date|date:"d.m.Y" }}</small></a>{% empty %}<p class="empty">Событий пока нет.</p>{% endfor %}</div>
+{% endblock %}

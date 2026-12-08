@@ -1,0 +1,15 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if anchor %}
+<p class="muted">{% if final %}Среднее утверждённых итоговых баллов за семестр.{% else %}Предварительный рейтинг. Показатель дисциплины — среднее доступных РК, в группе — среднее показателей дисциплин. Отсутствующие результаты исключены.{% endif %}</p>
+<form class="filters" method="get">
+<label>Срез <select name="scope">{% for key,label in scopes %}<option value="{{ key }}" {% if key == scope %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Дисциплина и семестр <select name="enrollment">{% for e in own %}<option value="{{ e.pk }}" {% if e == anchor %}selected{% endif %}>{{ e.offering.discipline }} · {{ e.offering.semester }}</option>{% endfor %}</select></label>
+{% if can_final %}<label><input type="checkbox" name="final" value="1" {% if final %}checked{% endif %}> Итоговый режим</label>{% endif %}
+<button class="button">Показать</button></form>
+{% if current %}<p>Ваше место — <strong>{{ current.0 }} из {{ rows|length }}</strong> · {{ current.2|floatformat:2 }} балла.</p>{% endif %}
+<div class="panel table-wrap" tabindex="0"><table><thead><tr><th>Место</th><th>Участник</th><th>Балл</th><th>Дисциплин</th>{% if not final %}<th>Учтено РК</th>{% endif %}</tr></thead>
+<tbody>{% for place,alias,value,disciplines,periods,self in rows %}<tr {% if self %}class="self"{% endif %}><td>{{ place }}</td><td>{{ alias }}</td><td>{{ value|floatformat:2 }}</td><td>{{ disciplines }}</td>{% if not final %}<td>{{ periods }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="5">Недостаточно оценок для рейтинга.</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="empty">Рейтинг появится после зачисления на дисциплины.</p>{% endif %}
+{% endblock %}

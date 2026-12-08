@@ -1,0 +1,2 @@
+{% if a.exam_score != None %}Э {{ a.exam_score|floatformat:2 }} · ИО {{ a.final|floatformat:2 }} · {{ a.get_outcome_display }}{% else %}н.я{% endif %}
+{% if a.cancelled_at %} · Отменён{% elif a.needs_recalculation %} · Требует перерасчёта{% elif a.approved_at %} · Утверждён{% else %} · Предварительный{% endif %}

@@ -1,0 +1,10 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url index %}">← Все справочники</a>
+<div class="section-title"><h1>{{ title }}</h1><a class="button primary" href="{% url create_route section %}">Добавить</a></div>
+<div class="panel list">
+{% for entry in entries %}<div class="list-row"><div>{{ entry }}{% if enabled and not entry.active %} <span class="status">Архив</span>{% endif %}</div>
+<div class="actions"><a href="{% url edit_route section entry.pk %}">Изменить</a>{% if revoke %}<a href="{% url 'role-revoke' entry.pk %}">Отозвать</a>{% endif %}</div></div>
+{% empty %}<p class="empty">В справочнике пока нет записей.</p>{% endfor %}
+</div>
+{% endblock %}

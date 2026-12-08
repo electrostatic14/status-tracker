@@ -1,0 +1,7 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1><div class="tile-grid">
+{% for o in courses %}<a class="panel tile" href="{% url 'course' o.pk %}"><span>{{ o.discipline }}<small>{{ o.code }} · {{ o.discipline.credits }} кредитов</small></span><span>→</span></a>
+{% empty %}<p class="empty">Нет доступных дисциплин.</p>{% endfor %}
+</div>
+{% endblock %}

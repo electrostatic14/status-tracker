@@ -1,0 +1,19 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'courses' %}">← Дисциплины</a><h1>{{ offering.discipline }}</h1>
+<p class="muted">{{ offering.code }} · {{ offering.discipline.credits }} кредитов · {{ offering.semester }}</p>
+<nav class="actions tabs" aria-label="Разделы дисциплины"><a class="button" href="#overview">Обзор</a><a class="button" href="#materials">Материалы</a><a class="button" href="#work">Задания</a>{% if own %}<a class="button" href="{% url 'journal-entry' own.pk %}">Мои оценки</a>{% endif %}</nav>
+<section class="panel section" id="overview"><h2>Обзор</h2>
+<p>{{ offering.discipline.description|default:"Описание пока не заполнено."|linebreaksbr }}</p>
+{% if teaching %}<p><strong>Преподаватели</strong> {% for item in teaching %}{{ item.staff }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if offering.discipline.syllabus %}<details><summary>Силлабус</summary><p>{{ offering.discipline.syllabus|linebreaksbr }}</p></details>{% endif %}</section>
+<section class="panel section" id="materials"><div class="section-title"><h2>Материалы</h2>{% if edit %}<a class="button" href="{% url 'material-new' offering.pk %}">Добавить</a>{% endif %}</div>
+{% for item in materials %}<article class="resource"><h3>{{ item.title }}</h3><small>Неделя {{ item.week.number }} · {% if item.published_at %}{{ item.published_at|date:"d.m.Y" }}{% else %}Черновик{% endif %}</small>
+<p>{{ item.body|linebreaksbr }}</p><div class="actions">{% if item.link %}<a href="{{ item.link }}" rel="noreferrer">Открыть ссылку</a>{% endif %}
+{% if item.file %}<a href="{% url 'material-file' item.pk %}">Скачать {{ item.file_label }}</a>{% endif %}
+{% if edit %}<a href="{% url 'material-edit' offering.pk item.pk %}">Изменить</a>{% endif %}</div></article>
+{% empty %}<p class="empty">Доступных материалов пока нет.</p>{% endfor %}</section>
+<section class="panel section" id="work"><div class="section-title"><h2>Задания</h2>{% if edit %}<a class="button" href="{% url 'assignment-new' offering.pk %}">Добавить</a>{% endif %}</div>
+{% for item in assignments %}<a class="list-row" href="{% url 'assignment' item.pk %}"><span>{{ item.title }}</span><small>До {{ item.due_at|date:"d.m H:i" }}</small></a>
+{% empty %}<p class="empty">Доступных заданий пока нет.</p>{% endfor %}</section>
+{% endblock %}

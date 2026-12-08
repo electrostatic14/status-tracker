@@ -1,0 +1,50 @@
+{% load static i18n %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if title %}{{ title }} · {% endif %}{{ campus_name }}</title>
+  <link rel="stylesheet" href="{% static 'campus/app.css' %}">
+  <script src="{% static 'campus/app.js' %}" defer></script>
+</head>
+<body class="{% if user.is_authenticated %}app{% if student_nav %} student-layout{% endif %}{% else %}guest{% endif %}">
+{% block body %}
+<a class="skip" href="#content">{% translate "К содержимому" %}</a>
+<aside class="sidebar" id="navigation">
+  <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>{{ campus_name }}</span></a>
+  <nav aria-label="Главное меню">
+  {% for route,label,icon in nav_items %}
+    <a href="{% url route %}" {% if request.resolver_match.url_name == route %}aria-current="page"{% endif %}><span class="icon i-{{ icon }}" aria-hidden="true"></span>{{ label }}</a>
+  {% endfor %}
+  </nav>
+  <div class="sidebar-footer">
+    <a href="{% url 'profile' %}"><span class="icon i-settings" aria-hidden="true"></span>Настройки</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit"><span class="icon i-exit" aria-hidden="true"></span>Выйти</button></form>
+    <small>{{ campus_description }}</small>
+  </div>
+</aside>
+<div class="workspace">
+  <header class="topbar">
+    <button class="menu-toggle button subtle" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Меню">☰</button>
+    <div class="breadcrumb"><a href="{% url 'home' %}">Кабинет</a><span aria-hidden="true">/</span><strong>{{ title|default:"Главная" }}</strong></div>
+    <div class="top-actions">
+      <a class="notification-button" href="{% url 'notifications' %}" aria-label="Уведомления, непрочитанных {{ unread_count }}"><span class="icon i-bell" aria-hidden="true"></span>{% if unread_count %}<i></i>{% endif %}</a>
+      <a class="account" href="{% url 'profile' %}"><span class="avatar">{{ user.first_name|default:user.username|first|upper }}{{ user.last_name|first|upper }}</span><span class="account-info"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ role_labels|join:", " }}</small></span></a>
+    </div>
+  </header>
+  <main id="content" class="content">
+    {% for message in messages %}<p class="flash {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% if student_nav %}<nav class="mobile-nav" aria-label="Быстрый доступ">
+<a href="{% url 'home' %}" {% if request.resolver_match.url_name == "home" %}aria-current="page"{% endif %}><span class="icon i-home" aria-hidden="true"></span>Главная</a>
+<a href="{% url 'journal' %}" {% if request.resolver_match.url_name == "journal" %}aria-current="page"{% endif %}><span class="icon i-book" aria-hidden="true"></span>Журнал</a>
+<a href="{% url 'schedule' %}" {% if request.resolver_match.url_name == "schedule" %}aria-current="page"{% endif %}><span class="icon i-clock" aria-hidden="true"></span>Расписание</a>
+<a href="{% url 'assignments' %}" {% if request.resolver_match.url_name == "assignments" %}aria-current="page"{% endif %}><span class="icon i-check" aria-hidden="true"></span>Задания</a>
+<button class="nav-more" type="button" aria-controls="navigation" aria-expanded="false"><span class="icon" aria-hidden="true">⋯</span>Ещё</button>
+</nav>{% endif %}
+{% endblock %}
+</body>
+</html>

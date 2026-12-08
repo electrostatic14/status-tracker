@@ -1,0 +1,12 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="panel list">{% for item,can_decide in items %}
+<div class="list-row top"><div><strong>{{ item.offering }} · неделя {{ item.week.number }}</strong>
+<small>{{ item.teacher }} · {{ item.created_at|date:"d.m.Y H:i" }}</small><p>{{ item.reason }}</p>
+{% for e in item.enrollments.all %}<span class="status">{{ e.student }}</span>{% endfor %}
+{% if item.comment %}<p>{{ item.comment }}</p>{% endif %}
+{% for grant in item.grants.all %}<small>{{ grant.enrollment.student }} · {{ grant.teacher.get_full_name|default:item.teacher }} · {% if grant.revoked_at %}отозвано{% else %}до {{ grant.expires_at|date:"d.m.Y H:i" }}{% if can_decide %} · <a href="{% url 'unlock-revoke' grant.pk %}">Отозвать</a>{% endif %}{% endif %}</small>{% endfor %}</div>
+<div><span class="status">{{ item.get_status_display }}</span>{% if can_decide and item.status == "pending" %}<a class="button" href="{% url 'unlock-decide' item.pk %}">Рассмотреть</a>{% endif %}</div></div>
+{% empty %}<p class="empty">Заявок пока нет.</p>{% endfor %}</div>
+{% endblock %}

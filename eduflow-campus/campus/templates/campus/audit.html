@@ -1,0 +1,7 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1><div class="panel table-wrap" tabindex="0"><table>
+<thead><tr><th>Дата</th><th>Автор</th><th>Действие</th><th>Объект</th><th>Изменение</th></tr></thead>
+<tbody>{% for event in events %}<tr><td>{{ event.created_at|date:"d.m.Y H:i" }}</td><td>{{ event.actor|default:"Система" }}</td><td>{{ event.action }}</td><td>{{ event.target }}</td><td>{{ event.before }} → {{ event.after }}{% if event.reason %}<small>{{ event.reason }}</small>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Событий пока нет.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

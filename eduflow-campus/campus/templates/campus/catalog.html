@@ -1,0 +1,11 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="tile-grid">
+{% for key,section in sections.items %}<a class="panel tile" href="{% url entry_route key %}">{{ section.label }} <span aria-hidden="true">→</span></a>{% endfor %}
+{% if technical %}
+<a class="panel tile" href="{% url 'accounts' %}">Создать аккаунт <span aria-hidden="true">→</span></a>
+<a class="panel tile" href="{% url 'audit' %}">Журнал аудита <span aria-hidden="true">→</span></a>
+{% endif %}
+</div>
+{% endblock %}

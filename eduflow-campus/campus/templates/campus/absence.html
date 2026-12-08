@@ -1,0 +1,18 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'exams' %}">← Экзамены</a><h1>{{ title }}</h1><p class="muted">{{ enrollment }}</p>
+<section class="panel section"><h2>Объяснение студента</h2><p>{{ case.explanation|default:"Объяснение пока не подано."|linebreaksbr }}</p>
+{% if own and not decision and not case.attempt.cancelled_at %}<a class="button" href="{% url 'absence-explain' case.pk %}">Подать объяснение</a>{% endif %}</section>
+<section class="panel section"><h2>Решение кафедры</h2>
+{% if decision %}<p><strong>{{ decision.get_kind_display }}</strong> · {{ decision.author }}</p><p>{{ decision.reason }}</p>
+{% if approval %}<p>Директор {% if approval.approved %}согласовал{% else %}отклонил{% endif %} решение · {{ approval.comment }}</p>{% endif %}
+{% if decision.registered_at %}<p>Зарегистрировано {{ decision.registered_at|date:"d.m.Y H:i" }} · {{ decision.registration_reason }}</p>{% endif %}
+{% if director and not approval and decision.author_id != user.pk %}<a class="button" href="{% url 'absence-approve' case.pk %}">Рассмотреть решение</a>{% endif %}
+{% if manager %}
+{% if decision.kind == "reschedule" or decision.kind == "individual" %}<a class="button" href="{% url 'exam-deferred' enrollment.pk %}">Назначить другую дату</a>{% endif %}
+{% if approval.approved and not decision.registered_at %}<a class="button" href="{% url 'absence-register' case.pk %}">Зарегистрировать согласованное решение</a>{% endif %}
+{% endif %}
+{% else %}<p class="muted">Ожидает рассмотрения.</p>
+{% if manager and case.attempt.approved_at and not case.attempt.needs_recalculation %}<a class="button" href="{% url 'absence-decide' case.pk %}">Вынести решение</a>{% endif %}
+{% endif %}</section>
+{% endblock %}

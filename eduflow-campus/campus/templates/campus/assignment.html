@@ -1,0 +1,16 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'course' item.offering_id %}">← {{ item.offering.discipline }}</a><h1>{{ item.title }}</h1>
+<p class="muted">{{ item.category }} · Неделя {{ item.week.number }}</p>
+<section class="panel section">
+<div class="section-title"><h2>Условия</h2>{% if edit %}<a class="button" href="{% url 'assignment-edit' item.offering_id item.pk %}">Изменить</a>{% endif %}</div>
+<p>{{ item.instructions|linebreaksbr }}</p>
+<p><strong>Срок</strong> {{ item.starts_at|date:"d.m H:i" }} — {{ item.due_at|date:"d.m.Y H:i" }} Алматы</p>
+<p>{{ item.get_format_display }} · {{ item.maximum|floatformat:-2 }} баллов{% if item.allow_late %} · Поздние работы принимаются{% endif %}</p>
+{% if own %}<p><strong>{{ state }}</strong></p>{% if can_submit %}<a class="button primary" href="{% url 'assignment-submit' item.pk %}">{% if versions %}Отправить новую версию{% else %}Сдать работу{% endif %}</a>{% endif %}{% endif %}
+</section>
+{% if versions %}<section class="panel section"><h2>Мои версии</h2>{% for v in versions %}<a class="list-row" href="{% url 'submission' v.pk %}">Версия {{ v.version }}<small>{{ v.submitted_at|date:"d.m.Y H:i" }}</small></a>{% endfor %}</section>{% endif %}
+{% if edit %}<section class="panel section"><h2>Работы студентов</h2>
+{% for e,s,state in roster %}<div class="list-row"><div>{{ e.student }}<small>{{ state }}</small></div>{% if s %}<a class="button" href="{% url 'submission' s.pk %}">Открыть работу</a>{% endif %}</div>{% empty %}<p class="empty">В потоке нет студентов.</p>{% endfor %}
+</section>{% endif %}
+{% endblock %}
