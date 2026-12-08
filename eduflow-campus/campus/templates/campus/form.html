@@ -8,6 +8,7 @@
   {{ form.as_p }}
   <button class="button primary" type="submit">{{ submit_label|default:"Сохранить" }}</button>
 </form>
+{% if change_password %}<p><a class="button" href="{% url 'change-password' %}">Изменить пароль</a></p>{% endif %}
 {% if delete_url %}<p><a href="{% url 'reminder-delete' delete_url %}">Удалить напоминание</a></p>{% endif %}
 </section>
 {% endblock %}

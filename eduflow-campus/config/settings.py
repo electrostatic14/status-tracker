@@ -1,5 +1,7 @@
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.crypto import get_random_string
 
@@ -44,6 +46,20 @@ if os.getenv("POSTGRES_DB"):
         "ENGINE": "django.db.backends.postgresql", "NAME": os.environ["POSTGRES_DB"],
         **{key: os.getenv("POSTGRES_" + key, "") for key in ("USER", "PASSWORD", "HOST", "PORT")},
     }
+if os.getenv("DATABASE_URL"):
+    database = urlsplit(os.environ["DATABASE_URL"])
+    if database.scheme not in {"postgres", "postgresql"} or not database.hostname or not database.path.strip("/"):
+        raise ImproperlyConfigured("DATABASE_URL должен указывать на базу PostgreSQL.")
+    query = parse_qs(database.query)
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(database.path.lstrip("/")),
+        "USER": unquote(database.username or ""),
+        "PASSWORD": unquote(database.password or ""),
+        "HOST": database.hostname,
+        "PORT": database.port or 5432,
+        "OPTIONS": {key: query[key][-1] for key in ("sslmode", "connect_timeout") if key in query},
+    }
 AUTH_PASSWORD_VALIDATORS = [{"NAME": f"django.contrib.auth.password_validation.{name}"} for name in (
     "UserAttributeSimilarityValidator", "MinimumLengthValidator", "CommonPasswordValidator", "NumericPasswordValidator",
 )]
@@ -62,4 +78,8 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 CAMPUS_NAME = os.getenv("EDUFLOW_NAME", "EduFlow Campus")
-CAMPUS_DESCRIPTION = os.getenv("EDUFLOW_DESCRIPTION", "Неофициальный демонстрационный проект для АУЭС")
+CAMPUS_DEMO_MODE = os.getenv("EDUFLOW_DEMO_MODE", "1" if DEBUG else "0") == "1"
+CAMPUS_DESCRIPTION = os.getenv(
+    "EDUFLOW_DESCRIPTION",
+    "Неофициальный демонстрационный проект для АУЭС" if CAMPUS_DEMO_MODE else "Независимый учебный портал для АУЭС",
+)

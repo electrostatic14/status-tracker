@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 from decimal import Decimal
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -12,14 +12,15 @@ from django.db import IntegrityError, transaction
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from openpyxl import load_workbook
 
-from . import exam_service as exams, grading, learning, models as m, ratings, scheduling
+from . import exam_service as exams, grading, journal_excel, learning, models as m, ratings, scheduling
 
 D = Decimal
 User = get_user_model()
 
 
-@override_settings(DEBUG=True, SECURE_SSL_REDIRECT=False)
+@override_settings(DEBUG=True, SECURE_SSL_REDIRECT=False, CAMPUS_DEMO_MODE=True)
 class CampusTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -391,3 +392,94 @@ class CampusTests(TestCase):
         result = self.client.post(reverse("submission", args=[submission.pk]), {"value": "88", "comment": "Принято."})
         self.assertRedirects(result, reverse("submission", args=[submission.pk]))
         self.assertEqual(submission.feedback.get().value, D("88"))
+
+    def excel_upload(self, week, entries):
+        book = load_workbook(BytesIO(journal_excel.workbook_template(self.offering, week)))
+        sheet = book[journal_excel.SHEET]
+        rows = {row[0].value: row[0].row for row in list(sheet.rows)[1:]}
+        cols = {int(cell.value.split(" · ")[0][1:]): cell.column for cell in sheet[1][2:]}
+        for enrollment, slot, value in entries:
+            sheet.cell(rows[enrollment.student.code], cols[slot.pk], value)
+        stream = BytesIO()
+        book.save(stream)
+        book.close()
+        return SimpleUploadedFile("grades.xlsx", stream.getvalue())
+
+    def test_excel_download_preview_and_apply_require_teacher(self):
+        week = self.open_slot.week
+        url = reverse("journal-excel", args=[self.offering.pk])
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(url, {"week": week.pk, "download": 1}).status_code, 403)
+        self.client.force_login(self.teacher)
+        response = self.client.get(url, {"week": week.pk, "download": 1})
+        self.assertEqual(response.content[:2], b"PK")
+        upload = self.excel_upload(week, [(self.enrollment, self.open_slot, "93,50"),
+                                          (self.other_row, self.open_slot, "н.я")])
+        response = self.client.post(url, {"week": week.pk, "upload": upload})
+        self.assertEqual(len(response.context["preview_rows"]), 2)
+        self.assertFalse(self.enrollment.marks.filter(slot=self.open_slot).exists())
+        saved = self.client.post(url, {"week": week.pk, "confirm": "1", "token": response.context["token"]})
+        self.assertRedirects(saved, reverse("journal-offering", args=[self.offering.pk]))
+        self.assertEqual(self.enrollment.marks.get(slot=self.open_slot).value, D("93.50"))
+        self.assertEqual(self.other_row.marks.get(slot=self.open_slot).status, m.MarkStatus.ABSENT)
+        self.assertTrue(m.AuditEvent.objects.filter(action="grade.excel_import", after__changes=2).exists())
+
+    def test_excel_rejects_formulas_bounds_and_closed_weeks(self):
+        for value in ("=SUM(60,20)", "101", True, "99,999"):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                upload = self.excel_upload(self.open_slot.week, [(self.enrollment, self.open_slot, value)])
+                journal_excel.preview(self.teacher, self.offering, self.open_slot.week, upload)
+        closed = self.old_slot.week
+        upload = self.excel_upload(closed, [(self.other_row, self.old_slot, 77)])
+        with self.assertRaisesMessage(ValidationError, "Неделя закрыта"):
+            journal_excel.preview(self.teacher, self.offering, closed, upload)
+        grant = m.UnlockRequest.objects.get(offering=self.offering)
+        grading.decide_unlock(self.dean, grant, True, timezone.now() + timedelta(hours=1), "")
+        upload = self.excel_upload(closed, [(self.other_row, self.old_slot, 77)])
+        _, token = journal_excel.preview(self.teacher, self.offering, closed, upload)
+        self.assertEqual(journal_excel.apply(self.teacher, self.offering, closed, token), 1)
+        self.assertEqual(self.other_row.marks.get(slot=self.old_slot).value, D("77"))
+
+    def test_excel_confirmation_rejects_stale_rows_and_rolls_back(self):
+        week = self.open_slot.week
+        upload = self.excel_upload(week, [(self.enrollment, self.open_slot, 80), (self.other_row, self.open_slot, 90)])
+        _, token = journal_excel.preview(self.teacher, self.offering, week, upload)
+        grading.change_mark(self.teacher, self.other_row, self.open_slot, "score", D("91"))
+        with self.assertRaisesMessage(ValidationError, "Журнал изменился"):
+            journal_excel.apply(self.teacher, self.offering, week, token)
+        self.assertFalse(self.enrollment.marks.filter(slot=self.open_slot).exists())
+        self.assertEqual(self.other_row.marks.get(slot=self.open_slot).value, D("91"))
+
+    def test_operator_can_suspend_account_and_set_a_new_password(self):
+        tech = User.objects.get(username="demo_tech")
+        edit = reverse("account-edit", args=[self.student.pk])
+        reset = reverse("account-reset-password", args=[self.student.pk])
+        self.assertTrue(self.client.login(username=self.student.username, password=self.password))
+        self.assertEqual(self.client.get(edit).status_code, 403)
+        old_session = self.client
+        operator = Client()
+        operator.force_login(tech)
+        self.assertContains(operator.get(reverse("account-list"), {"q": "demo_student"}), self.student.username)
+        self.assertRedirects(operator.post(edit, {"first_name": self.student.first_name}), reverse("account-list"))
+        self.student.refresh_from_db()
+        self.assertFalse(self.student.is_active)
+        self.assertFalse(self.student.has_usable_password())
+        self.assertRedirects(operator.post(edit, {"is_active": "on"}), reverse("account-list"))
+        self.assertEqual(old_session.get(reverse("home")).status_code, 302)
+        temporary = "Scene!.campus27#work"
+        self.assertRedirects(operator.post(reset, {"new_password1": temporary, "new_password2": temporary}),
+                             reverse("account-list"))
+        self.assertTrue(Client().login(username=self.student.username, password=temporary))
+        self.assertFalse(Client().login(username=self.student.username, password=self.password))
+
+    def test_operator_bootstrap_creates_scoped_role(self):
+        from unittest.mock import patch
+
+        with patch("campus.management.commands.create_operator.getpass", return_value="B7!Y-portalpass9"):
+            out = StringIO()
+            call_command("create_operator", "campus_operator", stdout=out)
+        worker = User.objects.get(username="campus_operator")
+        self.assertTrue(worker.check_password("B7!Y-portalpass9"))
+        self.assertFalse(worker.is_superuser)
+        self.assertEqual(set(worker.roleassignment_set.values_list("role", flat=True)), {m.Role.TECH})
+        self.assertNotIn("B7!Y-portalpass9", out.getvalue())

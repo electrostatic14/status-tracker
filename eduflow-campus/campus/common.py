@@ -42,7 +42,8 @@ def profile(request):
         update_preferences(request.user, form.cleaned_data)
         messages.success(request, "Настройки сохранены.")
         return redirect("profile")
-    return form_page(request, "Профиль и настройки", form, introduction=request.user.get_full_name() or request.user.username)
+    return form_page(request, "Профиль и настройки", form, change_password=True,
+                     introduction=request.user.get_full_name() or request.user.username)
 
 
 @login_required

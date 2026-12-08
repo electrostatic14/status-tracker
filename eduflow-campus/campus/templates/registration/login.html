@@ -1,19 +1,30 @@
 {% extends "campus/base.html" %}
+{% load static %}
 {% block body %}
 <main class="login-layout">
-  <section class="login-visual">
-    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-    <h1>{{ campus_name }}</h1>
-    <p>{{ campus_description }}</p>
-    <div class="login-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+  <section class="login-visual" aria-label="{{ campus_name }}">
+    <div class="login-identity">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>{{ campus_name }}</span>
+    </div>
+    <div class="login-hero">
+      <h1>Учебный<br class="login-break"> портал</h1>
+      <p>Расписание, оценки и задания в одном кабинете.</p>
+    </div>
+    <p class="login-affiliation">{{ campus_description }}</p>
   </section>
-  <section class="login-form">
-    <div><h2>Вход в кабинет</h2>
-    <p class="muted">Введите данные учебной учётной записи.</p>
-    <form method="post">{% csrf_token %}{{ form.as_p }}
-      <input type="hidden" name="next" value="{{ next }}">
-      <button class="button primary" type="submit">Войти</button>
-    </form></div>
+  <section class="login-form" id="content">
+    <div>
+      <h2>Вход в кабинет</h2>
+      <p class="muted">Используйте логин и пароль учебной учётной записи.</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="button primary" type="submit">Войти</button>
+      </form>
+      <p class="login-help">Для получения доступа обратитесь к администратору портала.</p>
+    </div>
   </section>
 </main>
 {% endblock %}

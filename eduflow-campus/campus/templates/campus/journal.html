@@ -5,7 +5,7 @@
 <p class="muted">{{ offering.code }} · {{ offering.semester }}{% if enrollment and not own %} · {{ enrollment.student }}{% endif %}</p>
 {% if edit or manager %}<div class="actions">
 <a class="button" href="{% url 'journal-scheme' offering.pk %}">Схема оценивания</a>
-{% if edit %}<a class="button" href="{% url 'journal-slot' offering.pk %}">Добавить позицию</a><a class="button" href="{% url 'unlock-create' offering.pk %}">Запросить открытие</a>{% endif %}
+{% if edit %}<a class="button" href="{% url 'journal-excel' offering.pk %}">Импорт Excel</a><a class="button" href="{% url 'journal-slot' offering.pk %}">Добавить позицию</a><a class="button" href="{% url 'unlock-create' offering.pk %}">Запросить открытие</a>{% endif %}
 </div>{% endif %}
 {% if enrollments.count > 1 %}<section class="panel section"><h2>Студенты потока</h2><div class="actions">{% for e in enrollments %}<a class="button {% if e == enrollment %}primary{% endif %}" href="{% url 'journal-entry' e.pk %}">{{ e.student }}</a>{% endfor %}</div></section>{% endif %}
 {% if enrollment %}

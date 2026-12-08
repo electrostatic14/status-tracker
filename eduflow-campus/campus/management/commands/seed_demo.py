@@ -48,8 +48,8 @@ class Command(BaseCommand):
         parser.add_argument("--password-file", help="Записать сгенерированный пароль в новый локальный файл с правами 0600.")
 
     def handle(self, *args, **options):
-        if not settings.DEBUG:
-            raise CommandError("Демоданные доступны только при DJANGO_DEBUG=1.")
+        if not settings.CAMPUS_DEMO_MODE:
+            raise CommandError("Для демонстрационных данных явно включите EDUFLOW_DEMO_MODE=1.")
         user_model = get_user_model()
         names = [f"demo_{name}" for name in ACCOUNTS]
         path = options.get("password_file")

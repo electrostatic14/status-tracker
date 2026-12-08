@@ -1,0 +1,43 @@
+{% extends "campus/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'journal-offering' offering.pk %}">← Журнал потока</a>
+<h1>{{ title }}</h1>
+<p class="muted">{{ offering }}</p>
+{% if week %}
+<form class="filters" method="get">
+  <label>Учебная неделя <select name="week">
+    {% for item in weeks %}<option value="{{ item.pk }}"{% if item == week %} selected{% endif %}>{{ item.number }} · {{ item.starts|date:"d.m" }} — {{ item.ends|date:"d.m" }}</option>{% endfor %}
+  </select></label>
+  <button class="button" type="submit">Выбрать неделю</button>
+</form>
+{% if errors %}<ul class="errorlist" role="alert">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+{% if preview_rows %}
+<section class="panel section">
+  <h2>Изменения в журнале · {{ preview_rows|length }}</h2>
+  <div class="table-wrap" tabindex="0" aria-label="Изменения в журнале"><table>
+    <thead><tr><th scope="col">Студент</th><th scope="col">Позиция</th><th scope="col">Было</th><th scope="col">Будет</th></tr></thead>
+    <tbody>{% for student,slot,before,after in preview_rows %}<tr><td>{{ student }}</td><td>{{ slot }}</td><td>{{ before }}</td><td>{{ after }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <form class="actions section" method="post">{% csrf_token %}
+    <input type="hidden" name="week" value="{{ week.pk }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="button primary" name="confirm" value="1" type="submit">Сохранить отметки</button>
+    <a class="button" href="?week={{ week.pk }}">Загрузить другой файл</a>
+  </form>
+</section>
+{% else %}
+<section class="panel form-panel">
+  <h2>Шаблон недели {{ week.number }}</h2>
+  <p><a class="button" href="?week={{ week.pk }}&amp;download=1">Скачать .xlsx</a></p>
+  <p class="muted">Заполните оценочные столбцы баллами от 0 до 100, отметками «н.я», «н.п» или словом «очистить». Пустые ячейки сохраняют оценки в журнале.</p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <input type="hidden" name="week" value="{{ week.pk }}">
+    {{ form.as_p }}
+    <button class="button primary" type="submit">Проверить файл</button>
+  </form>
+</section>
+{% endif %}
+{% else %}
+<p class="empty">В семестре ещё нет учебных недель.</p>
+{% endif %}
+{% endblock %}

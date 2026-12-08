@@ -51,19 +51,25 @@ class JournalClosed(ValidationError):
     pass
 
 
-@transaction.atomic
-def change_mark(actor, enrollment, slot, status, value=None, *, moment=None, source=""):
-    offering = m.Offering.objects.select_for_update().get(pk=enrollment.offering_id)
-    require(teaches(actor, offering) and enrollment.active and offering.active and slot.offering_id == offering.pk)
-    moment = moment or timezone.now()
-    week = m.AcademicWeek.objects.get(pk=slot.week_id)
+def grade_access(actor, enrollment, offering, week, moment):
+    require(teaches(actor, offering) and enrollment.active and offering.active)
     if moment.astimezone(m.ALMATY).date() < week.starts:
         raise JournalClosed("Учебная неделя ещё не началась.")
-    grant = None
     if moment >= week.closes_at:
         grant = active_grant(actor, enrollment, week, moment)
         if not grant:
             raise JournalClosed("Неделя закрыта. Запросите точечное разрешение деканата.")
+        return grant
+    return None
+
+
+@transaction.atomic
+def change_mark(actor, enrollment, slot, status, value=None, *, moment=None, source=""):
+    offering = m.Offering.objects.select_for_update().get(pk=enrollment.offering_id)
+    require(slot.offering_id == offering.pk)
+    moment = moment or timezone.now()
+    week = m.AcademicWeek.objects.get(pk=slot.week_id)
+    grant = grade_access(actor, enrollment, offering, week, moment)
     mark = m.GradeMark.objects.filter(enrollment=enrollment, slot=slot).first()
     before = {"status": mark.status, "value": str(mark.value)} if mark else {}
     if status:
